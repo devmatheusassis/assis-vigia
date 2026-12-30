@@ -2,6 +2,13 @@
 
 Detecta pessoas, animais e veículos nas câmeras que já estão no seu Home Assistant. Tudo é processado na sua casa.
 
+> **Language:** the app starts in English. Switch to Portuguese in **Settings > Language · Idioma**.
+
+## Idioma
+O Assis Vigia começa em inglês. Para usar em português, abra **Settings** (última aba) e, em **Language · Idioma**, toque em **Português**. A escolha vale para todos os aparelhos e muda também os avisos, o registro e o cartão. Os nomes dos sensores não mudam.
+
+A mensagem do aviso acompanha o idioma se você não a tiver alterado. Os nomes que você criou, como locais, etiquetas e automações, ficam como estão.
+
 ## Primeiros passos
 1. Inicie o app e ligue **Mostrar na barra lateral**.
 2. Em **Ajustes > Câmeras**, escolha as câmeras.
@@ -21,7 +28,7 @@ Em cada câmera dá para escolher a área monitorada, o que detectar, a sensibil
 - Para seguir um painel de alarme, como o Alarmo, ligue **Seguir o painel de alarme** em **Ajustes > Movimento suspeito**.
 
 ## Cartão no painel
-1. Em **Configurações > Painéis > ⋮ > Recursos**, adicione `/local/assis-vigia-card.js?v=1.0.0` como **Módulo JavaScript**.
+1. Em **Configurações > Painéis > ⋮ > Recursos**, adicione `/local/assis-vigia-card.js?v=1.1.0` como **Módulo JavaScript**.
 2. No painel, adicione o cartão **Assis Vigia: detecções**, ou use:
 
 ```yaml

@@ -1,7 +1,7 @@
 name: Assis Vigia
-version: "1.0.0"
+version: "1.1.0"
 slug: assis_vigia
-description: Detecção leve de pessoas, animais e veículos nas suas câmeras
+description: Lightweight detection of people, animals and vehicles on your cameras
 url: https://github.com/devmatheusassis/assis-vigia
 arch: [amd64, aarch64]
 startup: application

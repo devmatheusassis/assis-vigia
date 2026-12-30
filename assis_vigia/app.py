@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 HA = "http://supervisor/core/api/"
 TOKEN = os.environ.get("SUPERVISOR_TOKEN", "")
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 SNAPS = "/data/snaps"            # todas as fotos: só o Assis Vigia lê
 MEDIA = "/media/assis_vigia"            # cópia das que vão na notificação e no cartão: o Home Assistant só entrega a quem fez login
 MEDIA_URL = "/media/local/assis_vigia"
@@ -15,17 +15,97 @@ CLASSES = {"person": (0, "Pessoa"), "dog": (16, "Cachorro"), "cat": (15, "Gato")
            "car": (2, "Carro"), "motorcycle": (3, "Moto"), "bicycle": (1, "Bicicleta"),
            "truck": (7, "Caminhão"), "bus": (5, "Ônibus")}
 VEHICLES = {"car", "motorcycle", "bicycle", "truck", "bus"}
-cfg = {"enabled": False, "cameras": [], "zones": {}, "color": "#ffbe00", "thickness": 3, "label": True,
+EN = {  # os textos são escritos em português no código; aqui fica a versão em inglês
+    "Pessoa": "Person", "Cachorro": "Dog", "Gato": "Cat", "Carro": "Car", "Moto": "Motorcycle", "Bicicleta": "Bicycle", "Caminhão": "Truck", "Ônibus": "Bus",
+    "Link da foto não foi assinado: {0}": "Photo link was not signed: {0}",
+    "Silenciar 1h": "Mute for 1h",
+    "Ver ao vivo": "View live",
+    "Notificação enviada para {0}": "Notification sent to {0}",
+    "Falha ao notificar {0}: {1}": "Could not notify {0}: {1}",
+    "Condição não pôde ser lida, notificando mesmo assim: {0}": "Could not read the condition, notifying anyway: {0}",
+    "Assis Vigia funcionando": "Assis Vigia running",
+    "Assis Vigia alarme": "Assis Vigia alarm",
+    "Assis Vigia galeria": "Assis Vigia gallery",
+    "API respondendo": "API responding",
+    "Fuso horário": "Time zone",
+    "não obtido (usando o do sistema)": "unknown (using the system one)",
+    "IA de detecção": "Detection AI",
+    "modelo {0} funcionando ({1} ms)": "model {0} working ({1} ms)",
+    "{0} em {1} s": "{0} in {1} s",
+    " (lenta)": " (slow)",
+    "sem resposta em 25 s": "no response in 25 s",
+    "Câmera ": "Camera ",
+    "Nenhum celular selecionado em Ajustes > Avisos": "No phone selected in Settings > Notifications",
+    "Notificação": "Notification",
+    "Verificação: as notificações estão funcionando.": "Check-up: notifications are working.",
+    "teste enviado para {0} celular(es)": "test sent to {0} phone(s)",
+    "Espaço em disco": "Disk space",
+    "{0} GB livres de {1} GB · o Assis Vigia usa {2} MB": "{0} GB free of {1} GB · Assis Vigia uses {2} MB",
+    "Alarme": "Alarm",
+    "estado: ": "state: ",
+    "🌙 Relatório da madrugada": "🌙 Night report",
+    "{0} entre {1} e {2}": "{0} between {1} and {2}",
+    "Não restaurou {0}: {1}": "Did not restore {0}: {1}",
+    "Não acionou {0}: {1}": "Did not switch {0}: {1}",
+    "Alarme automático sem leitura de presença: {0}": "Automatic alarm could not read presence: {0}",
+    "Condição da automação: {0}": "Automation condition: {0}",
+    "ALARME: {0} em {1}": "ALARM: {0} on {1}",
+    "🚨 ALARME Assis Vigia": "🚨 ALARM Assis Vigia",
+    " em {camera}": " on {camera}",
+    "Confirmar e desligar": "Confirm and turn off",
+    "Alarme confirmado": "Alarm confirmed",
+    "Alarme encerrado pelo tempo máximo": "Alarm ended at the time limit",
+    "nenhuma detecção": "no detections",
+    "Assis Vigia: resumo do dia": "Assis Vigia: daily summary",
+    "Automação “{0}” executada": "Automation “{0}” ran",
+    "Automação: {0}: {1}": "Automation: {0}: {1}",
+    "perto de ": "near ",
+    "{0} em {1} ({2}%)": "{0} on {1} ({2}%)",
+    "⚠ Horário incomum · ": "⚠ Unusual time · ",
+    "GIF de {0}: {1}": "GIF from {0}: {1}",
+    "{0}: ignorando {1} no mesmo lugar, sem nada ter se mexido (reflexo ou objeto)": "{0}: ignoring {1} in the same spot, as nothing moved (reflection or object)",
+    "imagem congelada há mais de 5 minutos": "image frozen for more than 5 minutes",
+    "Assis Vigia: permanência": "Assis Vigia: lingering",
+    "Pessoa parada em {camera}": "Person standing still at {camera}",
+    "Movimento suspeito · ": "Suspicious activity · ",
+    "{0} voltou ao normal ({1} s fora)": "{0} is back to normal ({1} s down)",
+    "Assis Vigia: falha": "Assis Vigia: failure",
+    "Câmera {camera} sem funcionar": "Camera {camera} is not working",
+    "Monitorando {0} câmera(s)": "Monitoring {0} camera(s)",
+    "Desativado": "Off",
+    "Falha ao atualizar o Home Assistant: {0}": "Could not update Home Assistant: {0}",
+    "Silenciado por 1 hora pela notificação": "Muted for 1 hour from the notification",
+    "câmera não monitorada": "camera not monitored",
+    "sem imagem": "no image",
+    "câmera inválida": "invalid camera",
+    "não obtido": "unknown",
+    "camera.teste": "camera.test",
+    "Cartão não instalado: {0}": "Card not installed: {0}",
+    "Assis Vigia iniciado": "Assis Vigia started",
+}
+STANDARD = {"pt": {"message": "{objeto} detectado em {camera}", "tags": ["Entregador", "Morador", "Visita", "Vizinho"]},  # textos de fábrica: trocam junto com o idioma
+            "en": {"message": "{object} detected at {camera}", "tags": ["Delivery", "Resident", "Visitor", "Neighbor"]}}
+
+def tr(text, *v):
+    """Texto no idioma escolhido em Ajustes. {0}, {1}... são os valores."""
+    text = text if cfg["lang"] == "pt" else EN.get(text, text)
+    for i, x in enumerate(v): text = text.replace("{%d}" % i, str(x))
+    return text
+
+def kind(key): return tr(CLASSES[key][1])
+def day_time(t=None): return time.strftime("%d/%m %H:%M" if cfg["lang"] == "pt" else "%b %d %H:%M", time.localtime(t))
+
+cfg = {"lang": "en", "enabled": False, "cameras": [], "zones": {}, "color": "#ffbe00", "thickness": 3, "label": True,
        "detect": ["person"], "notify_on": ["person"],
        "targets": [], "model": "tiny", "confidence": 55, "interval": 2, "motion": .3,
        "confirm": 2, "cooldown": 60, "start": "00:00", "end": "23:59", "image": True,
-       "message": "{objeto} detectado em {camera}",
+       "message": STANDARD["en"]["message"],
        "title": "Assis Vigia", "priority": False, "down_alert": True, "gallery": True,
        "gate_entity": "", "gate_state": "", "snooze": 0,
        "photo_size": 1920, "quality": 92, "notify_photo": "full", "summary": "", "summary_sent": "",
        "loiter": 0, "gif": True,
        "names": {}, "unusual": True, "night": True, "night_start": "00:00", "night_end": "05:00", "night_objects": ["person"],
-       "min_area": 0.0, "link_cameras": True, "link_window": 10, "cam_rules": {}, "pause": {}, "link_set": [], "places": {}, "place_margin": 6, "tags": ["Entregador", "Morador", "Visita", "Vizinho"], "max_per_hour": 0, "alarmo_on": False, "alarmo_entity": "alarm_control_panel.alarmo",
+       "min_area": 0.0, "link_cameras": True, "link_window": 10, "cam_rules": {}, "pause": {}, "link_set": [], "places": {}, "place_margin": 6, "tags": STANDARD["en"]["tags"], "max_per_hour": 0, "alarmo_on": False, "alarmo_entity": "alarm_control_panel.alarmo",
        "alarmo_modes": {"disarmed": {"suspect": False, "objects": ["person"], "alarm": False},
                         "armed_night": {"suspect": True, "objects": ["person"], "alarm": False},
                         "armed_away": {"suspect": True, "objects": ["person"], "alarm": False}}, "night_report": "07:00", "night_sent": "", "mode": "off", "away_entity": "", "alarm_objects": ["person"], "alarm_cameras": [], "alarm_on": [],
@@ -36,7 +116,7 @@ lock = threading.Lock()
 ai = threading.Lock()
 FULL = [0, 0, 100, 100]
 WEB = "/app/web"
-STATIC = {"/style.css": "text/css; charset=utf-8", "/app.js": "text/javascript; charset=utf-8", "/icons.js": "text/javascript; charset=utf-8"}
+STATIC = {"/style.css": "text/css; charset=utf-8", "/app.js": "text/javascript; charset=utf-8", "/en.js": "text/javascript; charset=utf-8", "/icons.js": "text/javascript; charset=utf-8"}
 
 def load(path, default):
     try:
@@ -194,12 +274,12 @@ def signed(path, seconds=86400):
             return json.loads(ws.recv())["result"]["path"]
         finally: ws.close()
     except Exception as e:
-        log("erro", f"Link da foto não foi assinado: {e}")
+        log("erro", tr("Link da foto não foi assinado: {0}", e))
         return path
 
 def send_note(c, ident, label, cam, score):
     def fill(t):
-        for k, v in (("objeto", label), ("camera", c["names"].get(cam) or cam.split(".")[-1].replace("_", " ")),
+        for k, v in (("objeto", label), ("object", label), ("time", time.strftime("%H:%M")), ("confidence", f"{score}%"), ("camera", c["names"].get(cam) or cam.split(".")[-1].replace("_", " ")),
                      ("hora", time.strftime("%H:%M")), ("confianca", f"{score}%")):
             t = t.replace("{%s}" % k, v)
         return t
@@ -211,20 +291,20 @@ def send_note(c, ident, label, cam, score):
     if c["priority"]:
         extra.update(ttl=0, priority="high", channel="Assis Vigia", push={"interruption-level": "time-sensitive"})
     if cam != "camera.assis_vigia":
-        extra["actions"] = c.get("actions") or [{"action": "ASSIS_VIGIA_SNOOZE", "title": "Silenciar 1h"},
-                            {"action": "URI", "title": "Ver ao vivo", "uri": "entityId:" + cam}]
+        extra["actions"] = c.get("actions") or [{"action": "ASSIS_VIGIA_SNOOZE", "title": tr("Silenciar 1h")},
+                            {"action": "URI", "title": tr("Ver ao vivo"), "uri": "entityId:" + cam}]
     for t in c["targets"]:
         try:
             ha("services/notify/" + t, {"title": fill(c["title"]), "message": fill(c["message"]), "data": extra})
-            log("info", f"Notificação enviada para {t}")
-        except Exception as e: log("erro", f"Falha ao notificar {t}: {e}")
+            log("info", tr("Notificação enviada para {0}", t))
+        except Exception as e: log("erro", tr("Falha ao notificar {0}: {1}", t, e))
 
 def allowed_now(c, bypass=False):
     if time.time() < c["snooze"] or (not bypass and not in_hours(c)): return False
     if not c["gate_entity"]: return True
     try: return json.loads(ha("states/" + c["gate_entity"].strip()))["state"] == c["gate_state"].strip()
     except Exception as e:
-        log("erro", f"Condição não pôde ser lida, notificando mesmo assim: {e}")
+        log("erro", tr("Condição não pôde ser lida, notificando mesmo assim: {0}", e))
         return True
 
 OWN = ("detect", "confidence", "motion", "min_area", "cooldown", "start", "end")
@@ -239,18 +319,18 @@ def cam_name(c, cam): return c["names"].get(cam) or cam.split(".")[-1].replace("
 def publish(c, sensors):
     for k in [k for k in CLASSES if k in c["detect"] or any(k in cam_cfg(c, x)["detect"] for x in c["cameras"])]:
         ha("states/binary_sensor.assis_vigia_" + k, {"state": "on" if time.time() - sensors.get(k, 0) < 15 else "off",
-           "attributes": {"friendly_name": "Assis Vigia " + CLASSES[k][1], "device_class": "occupancy"}})
+           "attributes": {"friendly_name": "Assis Vigia " + kind(k), "device_class": "occupancy"}})
     ok = c["enabled"] and c["cameras"] and all(health.get(x, {}).get("ok") for x in c["cameras"])
     ha("states/binary_sensor.assis_vigia_status", {"state": "on" if ok else "off",
-       "attributes": {"friendly_name": "Assis Vigia funcionando", "device_class": "running"}})
+       "attributes": {"friendly_name": tr("Assis Vigia funcionando"), "device_class": "running"}})
     with lock: recent = list(events[:40])
-    images = [{"url": f"{MEDIA_URL}/{e['id']}.jpg", "label": CLASSES[e["class"]][1], "type": e["class"],
+    images = [{"url": f"{MEDIA_URL}/{e['id']}.jpg", "label": kind(e["class"]), "type": e["class"],
                "camera": cam_name(c, e["camera"]), "place": e.get("place", ""), "night": bool(e.get("night")), "time": int(e["time"]),
-               "when": time.strftime("%d/%m %H:%M", time.localtime(e["time"]))}
+               "when": day_time(e["time"])}
               for e in recent if os.path.exists(f"{MEDIA}/{e['id']}.jpg")] if c["gallery"] else []
-    ha("states/binary_sensor.assis_vigia_alarme", {"state": "on" if alarm else "off", "attributes": {"friendly_name": "Assis Vigia alarme", "device_class": "safety"}})
+    ha("states/binary_sensor.assis_vigia_alarme", {"state": "on" if alarm else "off", "attributes": {"friendly_name": tr("Assis Vigia alarme"), "device_class": "safety"}})
     ha("states/sensor.assis_vigia_galeria", {"state": str(len(images)),
-       "attributes": {"friendly_name": "Assis Vigia galeria", "images": images}})
+       "attributes": {"friendly_name": tr("Assis Vigia galeria"), "images": images, "lang": cfg["lang"]}})
 
 def ha(path, data=None):
     req = urllib.request.Request(HA + path, None if data is None else json.dumps(data).encode(),
@@ -365,44 +445,44 @@ def run_checks():
     add = lambda name, ok, detail: out.append({"name": name, "ok": ok, "detail": detail})
     try:
         ha("config")
-        add("Home Assistant", True, "API respondendo")
+        add("Home Assistant", True, tr("API respondendo"))
     except Exception as e: add("Home Assistant", False, str(e))
-    add("Fuso horário", bool(tzname), f"{tzname or 'não obtido (usando o do sistema)'} · {time.strftime('%d/%m %H:%M')}")
+    add(tr("Fuso horário"), bool(tzname), (tzname or tr("não obtido (usando o do sistema)")) + " · " + day_time())
     try:
         t = time.time()
         detect(Image.new("RGB", (640, 360)), {**c, "zone": FULL})
-        add("IA de detecção", True, f"modelo {c['model']} funcionando ({round((time.time() - t) * 1000)} ms)")
-    except Exception as e: add("IA de detecção", False, str(e))
+        add(tr("IA de detecção"), True, tr("modelo {0} funcionando ({1} ms)", c["model"], round((time.time() - t) * 1000)))
+    except Exception as e: add(tr("IA de detecção"), False, str(e))
     res = {}
     def one(cam):
         t = time.time()
         try:
             im = fetch(cam)
             sec = time.time() - t
-            res[cam] = (None if sec > 3 else True, f"{im.width}×{im.height} em {sec:.1f} s" + (" (lenta)" if sec > 3 else ""))
+            res[cam] = (None if sec > 3 else True, tr("{0} em {1} s", f"{im.width}×{im.height}", f"{sec:.1f}") + (tr(" (lenta)") if sec > 3 else ""))
         except Exception as e: res[cam] = (False, str(e))
     ths = [threading.Thread(target=one, args=(x,), daemon=True) for x in c["cameras"]]
     for t in ths: t.start()
     for t in ths: t.join(25)
     for cam in c["cameras"]:
-        ok, d = res.get(cam, (False, "sem resposta em 25 s"))
-        add("Câmera " + cam.split(".")[-1].replace("_", " "), ok, d)
-    if not c["targets"]: add("Notificação", None, "Nenhum celular selecionado em Ajustes > Avisos")
+        ok, d = res.get(cam, (False, tr("sem resposta em 25 s")))
+        add(tr("Câmera ") + cam.split(".")[-1].replace("_", " "), ok, d)
+    if not c["targets"]: add(tr("Notificação"), None, tr("Nenhum celular selecionado em Ajustes > Avisos"))
     else:
         bad = []
         for t in c["targets"]:
-            try: ha("services/notify/" + t, {"title": "Assis Vigia", "message": "Verificação: as notificações estão funcionando."})
+            try: ha("services/notify/" + t, {"title": "Assis Vigia", "message": tr("Verificação: as notificações estão funcionando.")})
             except Exception as e: bad.append(f"{t}: {e}")
-        add("Notificação", not bad, "; ".join(bad) or f"teste enviado para {len(c['targets'])} celular(es)")
+        add(tr("Notificação"), not bad, "; ".join(bad) or tr("teste enviado para {0} celular(es)", len(c["targets"])))
     try:
         total, _, free = shutil.disk_usage("/data")
         used = sum(os.path.getsize(os.path.join(r, f)) for d in (SNAPS, MEDIA) for r, _, fs in os.walk(d) for f in fs)
         pct = free / total * 100
-        add("Espaço em disco", True if pct >= 15 and free > 2e9 else None if pct >= 5 else False,
-            f"{free / 1e9:.1f} GB livres de {total / 1e9:.0f} GB · o Assis Vigia usa {used / 1e6:.0f} MB")
-    except Exception as e: add("Espaço em disco", False, str(e))
+        add(tr("Espaço em disco"), True if pct >= 15 and free > 2e9 else None if pct >= 5 else False,
+            tr("{0} GB livres de {1} GB · o Assis Vigia usa {2} MB", f"{free / 1e9:.1f}", f"{total / 1e9:.0f}", f"{used / 1e6:.0f}"))
+    except Exception as e: add(tr("Espaço em disco"), False, str(e))
     if c["alarmo_on"]:
-        try: add("Alarme", True, "estado: " + json.loads(ha("states/" + c["alarmo_entity"]))["state"])
+        try: add(tr("Alarme"), True, tr("estado: ") + json.loads(ha("states/" + c["alarmo_entity"]))["state"])
         except Exception as e: add("Alarme", False, str(e))
     return out
 
@@ -427,8 +507,8 @@ def night_report(c):
         save("/data/config.json", cfg)
         got = [e["class"] for e in events if e.get("night") and time.strftime("%Y-%m-%d", time.localtime(e["time"])) == today]
     if got:
-        text = ", ".join(f"{CLASSES[k][1]}: {got.count(k)}" for k in CLASSES if k in got)
-        send_note({**c, "title": "🌙 Relatório da madrugada", "message": f"{text} entre {c['night_start']} e {c['night_end']}", "priority": False}, None, "", "camera.assis_vigia", 0)
+        text = ", ".join(f"{kind(k)}: {got.count(k)}" for k in CLASSES if k in got)
+        send_note({**c, "title": tr("🌙 Relatório da madrugada"), "message": tr("{0} entre {1} e {2}", text, c["night_start"], c["night_end"]), "priority": False}, None, "", "camera.assis_vigia", 0)
 
 timers, alarm, ack = {}, {}, threading.Event()
 
@@ -441,10 +521,10 @@ def actuate(e, on, seconds=0):
             def back():
                 timers.pop(e, None)
                 try: ha("services/homeassistant/turn_" + ("off" if on else "on"), {"entity_id": e})
-                except Exception as x: log("erro", f"Não restaurou {e}: {x}")
+                except Exception as x: log("erro", tr("Não restaurou {0}: {1}", e, x))
             timers[e] = threading.Timer(seconds, back)
             timers[e].start()
-    except Exception as x: log("erro", f"Não acionou {e}: {x}")
+    except Exception as x: log("erro", tr("Não acionou {0}: {1}", e, x))
 
 amode = {"t": 0, "v": None}
 
@@ -465,7 +545,7 @@ def armed(c):
     if c["mode"] != "auto": return c["mode"] == "on"
     try: return json.loads(ha("states/" + c["away_entity"]))["state"] not in ("home", "unknown", "unavailable")
     except Exception as e:
-        log("erro", f"Alarme automático sem leitura de presença: {e}")
+        log("erro", tr("Alarme automático sem leitura de presença: {0}", e))
         return False
 
 rule_last = {}
@@ -474,7 +554,7 @@ def cond(r):
     if not r.get("if_entity"): return True
     try: return json.loads(ha("states/" + r["if_entity"]))["state"] == (r.get("if_state") or "").strip()
     except Exception as e:
-        log("erro", f"Condição da cena: {e}")
+        log("erro", tr("Condição da automação: {0}", e))
         return False
 
 sun = {"t": 0, "v": False}
@@ -503,25 +583,25 @@ def on_detection(c, cam, k, place=""):
     if start and armed(c):
         with lock:
             if alarm: return
-            alarm.update(since=time.time(), camera=cam, object=CLASSES[k][1])
+            alarm.update(since=time.time(), camera=cam, object=kind(k))
             ack.clear()
         threading.Thread(target=ring, args=(c, cam, k), daemon=True).start()
 
 def ring(c, cam, k):
-    log("erro", f"ALARME: {CLASSES[k][1]} em {cam}")
+    log("erro", tr("ALARME: {0} em {1}", kind(k), cam))
     try: ha("events/assis_vigia_alarm", {"camera": cam, "type": k})
     except Exception as e: print(e)
     for e in c["alarm_on"]: actuate(e, True)
     for e in c["alarm_off"]: actuate(e, False)
-    note = {**c, "title": "🚨 ALARME Assis Vigia", "message": CLASSES[k][1] + " em {camera}", "priority": True,
-            "actions": [{"action": "ASSIS_VIGIA_ACK", "title": "Confirmar e desligar"},
-                        {"action": "URI", "title": "Ver ao vivo", "uri": "entityId:" + cam}]}
+    note = {**c, "title": tr("🚨 ALARME Assis Vigia"), "message": kind(k) + tr(" em {camera}"), "priority": True,
+            "actions": [{"action": "ASSIS_VIGIA_ACK", "title": tr("Confirmar e desligar")},
+                        {"action": "URI", "title": tr("Ver ao vivo"), "uri": "entityId:" + cam}]}
     end = time.time() + c["alarm_max"] * 60
     while time.time() < end and not ack.is_set():
         send_note(note, None, "", cam, 0)
         ack.wait(max(10, c["alarm_repeat"]))
     for e in c["alarm_on"]: actuate(e, False)
-    log("info", "Alarme confirmado" if ack.is_set() else "Alarme encerrado pelo tempo máximo")
+    log("info", tr("Alarme confirmado" if ack.is_set() else "Alarme encerrado pelo tempo máximo"))
     with lock: alarm.clear()
 
 def timelapse(day, cam, a="00:00", b="23:59"):
@@ -545,8 +625,8 @@ def summary(c):
         cfg["summary_sent"] = today
         save("/data/config.json", cfg)
         got = [e["class"] for e in events if time.strftime("%Y-%m-%d", time.localtime(e["time"])) == today]
-    text = ", ".join(f"{CLASSES[k][1]}: {got.count(k)}" for k in CLASSES if k in got) or "nenhuma detecção"
-    send_note({**c, "title": "Assis Vigia: resumo do dia", "message": text, "priority": False}, None, "", "camera.assis_vigia", 0)
+    text = ", ".join(f"{kind(k)}: {got.count(k)}" for k in CLASSES if k in got) or tr("nenhuma detecção")
+    send_note({**c, "title": tr("Assis Vigia: resumo do dia"), "message": text, "priority": False}, None, "", "camera.assis_vigia", 0)
 
 sent = []
 
@@ -558,7 +638,7 @@ def rate_ok(c):
     return True
 
 def run_actions(r, i=0):
-    log("info", f"Cena “{r.get('name') or i + 1}” executada")
+    log("info", tr("Automação “{0}” executada", r.get("name") or i + 1))
     for x in r.get("actions", []):
         e, verb = x.get("entity"), x.get("action", "on")
         if not e: continue
@@ -566,7 +646,7 @@ def run_actions(r, i=0):
             if verb == "run" and e.startswith("automation."): ha("services/automation/trigger", {"entity_id": e})
             elif verb in ("run", "toggle"): ha("services/homeassistant/" + ("toggle" if verb == "toggle" else "turn_on"), {"entity_id": e})
             else: actuate(e, verb != "off", int(x.get("seconds") or 0))
-        except Exception as err: log("erro", f"Cena: {e}: {err}")
+        except Exception as err: log("erro", tr("Automação: {0}: {1}", e, err))
 
 def link_event(key, cam, c):
     """Mesmo objeto visto por câmeras diferentes em poucos segundos = mesma detecção."""
@@ -615,11 +695,11 @@ def place_for(c, cam, box, W, H):
         b = p.get("box")
         poly = p.get("poly") or ([[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]] if b else [])
         if len(poly) >= 3 and (_inpoly(px, py, poly) or _dist(px, py, poly) <= m):
-            return p["name"], p.get("phrase") or "perto de " + p["name"]
+            return p["name"], p.get("phrase") or tr("perto de ") + p["name"]
     return "", ""
 
 def register(img, cam, key, score, box, c, notify):
-    ident, label = uuid.uuid4().hex, CLASSES[key][1]
+    ident, label = uuid.uuid4().hex, kind(key)
     if c.get("place"): label = f"{label} {c['place']}"
     pic = img.copy()
     size, q = int(c["photo_size"]), int(c["quality"])
@@ -674,9 +754,9 @@ def register(img, cam, key, score, box, c, notify):
         side = int(max(box[2] - box[0], box[3] - box[1]) * 1.2)
         cx, cy = int((box[0] + box[2]) / 2), int((box[1] + box[3]) / 2)
         img.crop((cx - side // 2, cy - side // 2, cx + side // 2, cy + side // 2)).resize((480, 480)).save(f"{MEDIA}/{ident}_t.jpg", quality=85)
-    log("info", f"{label} em {cam} ({round(score * 100)}%)")
+    log("info", tr("{0} em {1} ({2}%)", label, cam, round(score * 100)))
     if notify and rate_ok(c):
-        send_note({**c, "title": "⚠ Horário incomum · " + c["title"], "priority": True} if unusual else c,
+        send_note({**c, "title": tr("⚠ Horário incomum · ") + c["title"], "priority": True} if unusual else c,
                   ident, label, cam, round(score * 100))
 
 def fetch(cam):
@@ -712,7 +792,7 @@ def gif(cam, ident, t0):
             for e in events:
                 if e["id"] == ident: e["gif"] = True
             save("/data/events.json", events)
-    except Exception as e: log("erro", f"GIF de {cam}: {e}")
+    except Exception as e: log("erro", tr("GIF de {0}: {1}", cam, e))
 
 MEXEU = 6  # % do quadro que precisa ter mudado; reflexo em carro parado muda menos de 3%
 
@@ -745,7 +825,7 @@ def parado(st, cam, k, box, gray, W, H, now, espera=60):
     if vivo and now - vivo[1] < espera and iou(vivo[0], box) > .2: return False  # acabou de chegar e parou
     if not st["cinza"] or now - (st["longe"] or st["cinza"])[0][0] < 12: return False  # ainda sem passado para comparar
     fixos.append([k, box, now, 0])
-    log("info", f"{cam}: ignorando {CLASSES[k][1].lower()} no mesmo lugar, sem nada ter se mexido (reflexo ou objeto)")
+    log("info", tr("{0}: ignorando {1} no mesmo lugar, sem nada ter se mexido (reflexo ou objeto)", cam, kind(k).lower()))
     return True
 
 def scan(cam, st, c, sensors):
@@ -755,7 +835,7 @@ def scan(cam, st, c, sensors):
     now = time.time()
     info = {"fetch": round(now - t0, 1)}
     if hash(raw) != st.get("hash"): st.update(hash=hash(raw), changed=now)
-    if now - st["changed"] > 300: raise RuntimeError("imagem congelada há mais de 5 minutos")
+    if now - st["changed"] > 300: raise RuntimeError(tr("imagem congelada há mais de 5 minutos"))
     img = Image.open(io.BytesIO(raw)).convert("RGB")
     W, H = img.size
     bufs[cam] = st
@@ -821,7 +901,7 @@ def scan(cam, st, c, sensors):
             stay[1] = now
             if c["loiter"] and not stay[2] and now - stay[0] >= c["loiter"] and allowed_now(c):
                 stay[2] = True
-                send_note({**c, "title": "Assis Vigia: permanência", "message": "Pessoa parada em {camera}"}, None, "", cam, round(score * 100))
+                send_note({**c, "title": tr("Assis Vigia: permanência"), "message": tr("Pessoa parada em {camera}")}, None, "", cam, round(score * 100))
         if now - st["last"].get(k, 0) >= c["cooldown"]:
             st["last"][k] = now
             cr = c["cam_rules"].get(cam, {})
@@ -833,7 +913,7 @@ def scan(cam, st, c, sensors):
             alert = bool(k in (sr.get("objects") or c["night_objects"]) and ok_s and (by_time or by_alarm))
             why = "+".join(x for x in ("horário" if by_time else "", "alarme:" + (alarmo_mode(c) or "") if by_alarm else "") if x)
             ic = ("🌙" if by_time else "") + ("🔒" if by_alarm else "")
-            cc = {**c, "title": f"{ic} Movimento suspeito · " + c["title"], "priority": True, "force_night": True, "why": why} if alert else c
+            cc = {**c, "title": f"{ic} " + tr("Movimento suspeito · ") + c["title"], "priority": True, "force_night": True, "why": why} if alert else c
             cc = {**cc, "place": pp}
             mode = cr.get("mode", "all")
             ok_cam = mode == "all" or (mode == "place" and bool(pn) and (not cr.get("places") or pn in cr["places"]))
@@ -860,7 +940,7 @@ def camera_loop(cam):
             hrec(cam, True, info.get("fetch", 0))
             old = health.get(cam, {})
             health[cam] = {**info, "ok": True, "time": time.time(), "ai": info.get("ai", old.get("ai", 0))}
-            if down: log("info", f"{cam} voltou ao normal ({int(time.time() - down[0])} s fora)")
+            if down: log("info", tr("{0} voltou ao normal ({1} s fora)", cam, int(time.time() - down[0])))
             down, fails = None, 0
         except Exception as e:
             fails += 1
@@ -872,7 +952,7 @@ def camera_loop(cam):
                     log("erro", f"{cam}: {e}")
                 if c["down_alert"] and not down[1] and time.time() - down[0] > 120:
                     down[1] = True
-                    send_note({**c, "title": "Assis Vigia: falha", "message": "Câmera {camera} sem funcionar"}, None, "", cam, 0)
+                    send_note({**c, "title": tr("Assis Vigia: falha"), "message": tr("Câmera {camera} sem funcionar")}, None, "", cam, 0)
             time.sleep(min(30, 2 * fails))  # espera crescente: poupa a câmera e a nuvem
             continue
         time.sleep(max(.1, c["interval"] - (time.time() - t)))
@@ -886,12 +966,12 @@ def watch():
             if cam not in running or not running[cam].is_alive():
                 running[cam] = threading.Thread(target=camera_loop, args=(cam,), daemon=True)
                 running[cam].start()
-        status["text"] = f"Monitorando {len(active)} câmera(s)" if active else "Desativado"
+        status["text"] = tr("Monitorando {0} câmera(s)", len(active)) if active else tr("Desativado")
         try:
             if time.time() - maint > 60: maint = time.time(); maintain()
             summary(c); night_report(c); publish(c, sensors); last_error = ""
         except Exception as e:
-            if str(e) != last_error: log("erro", f"Falha ao atualizar o Home Assistant: {e}")
+            if str(e) != last_error: log("erro", tr("Falha ao atualizar o Home Assistant: {0}", e))
             last_error = str(e)
         time.sleep(2)
 
@@ -914,7 +994,7 @@ def actions():
                         cfg["snooze"] = time.time() + 3600
                         save("/data/config.json", cfg)
                         note_change(who, before, {"snooze": cfg["snooze"]})
-                    log("info", "Silenciado por 1 hora pela notificação")
+                    log("info", tr("Silenciado por 1 hora pela notificação"))
         except Exception as e:
             print("botões da notificação:", e)
             time.sleep(15)
@@ -943,16 +1023,16 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed(): return
         p = self.path.split("?")[0]
         if p == "/":
-            with open(WEB + "/index.html", "rb") as f: self.send(f.read().replace(b"__V__", VERSION.encode()), "text/html; charset=utf-8")
+            with open(WEB + "/index.html", "rb") as f: self.send(f.read().replace(b"__V__", VERSION.encode()).replace(b"__LANG__", b"pt-BR" if cfg["lang"] == "pt" else b"en"), "text/html; charset=utf-8")
         elif p in STATIC:
             with open(WEB + p, "rb") as f: self.send(f.read(), STATIC[p])
         elif p == "/api/live":
             cam = urllib.parse.parse_qs(self.path.partition("?")[2]).get("camera", [""])[0]
             buf, h = bufs.get(cam, {}).get("buf") or [], health.get(cam, {})
             try:
-                if cam not in cfg["cameras"]: raise ValueError("câmera não monitorada")
+                if cam not in cfg["cameras"]: raise ValueError(tr("câmera não monitorada"))
                 if buf and time.time() - buf[-1][0] < 15: img = buf[-1][1]  # quadro já capturado: não pesa na câmera
-                elif cfg["enabled"] and h and not h.get("ok"): raise RuntimeError(h.get("error", "sem imagem"))
+                elif cfg["enabled"] and h and not h.get("ok"): raise RuntimeError(h.get("error", tr("sem imagem")))
                 else: img = fetch(cam); img.thumbnail((640, 640))
                 out = io.BytesIO(); img.save(out, "JPEG", quality=80)
                 self.send(out.getvalue(), "image/jpeg")
@@ -960,8 +1040,8 @@ class Handler(BaseHTTPRequestHandler):
         elif p == "/api/state":
             is_armed, amo = armed(cfg), alarmo_mode(cfg)  # consultam o HA: fora do lock
             with lock:
-                out = {"config": cfg, "events": collapse(events[:60])[:24], "version": VERSION, "tz": tzname or "não obtido", "clock": time.strftime("%d/%m %H:%M"), "status": status["text"], "health": health, "now": time.time(), "alarm": dict(alarm), "today": daily.get(time.strftime("%Y-%m-%d")), "armed": is_armed, "alarmo": amo,
-                       "classes": {k: v[1] for k, v in CLASSES.items()}}
+                out = {"config": cfg, "events": collapse(events[:60])[:24], "version": VERSION, "tz": tzname or tr("não obtido"), "clock": day_time(), "status": status["text"], "health": health, "now": time.time(), "alarm": dict(alarm), "today": daily.get(time.strftime("%Y-%m-%d")), "armed": is_armed, "alarmo": amo,
+                       "classes": {k: kind(k) for k in CLASSES}}
                 if "lite" not in self.path: out.update(hist=hist, logs=logs, daily=daily)  # pesados: só quando a tela precisa
                 self.send(json.dumps(out).encode())
         elif p == "/api/changes":
@@ -969,7 +1049,7 @@ class Handler(BaseHTTPRequestHandler):
         elif p in ("/api/preview", "/api/test"):
             cam = self.path.partition("camera=")[2].split("&")[0]
             try:
-                if not cam.startswith("camera.") or not cam.replace(".", "").replace("_", "").isalnum(): raise ValueError("câmera inválida")
+                if not cam.startswith("camera.") or not cam.replace(".", "").replace("_", "").isalnum(): raise ValueError(tr("câmera inválida"))
                 img = Image.open(io.BytesIO(ha("camera_proxy/" + cam))).convert("RGB")
                 if p == "/api/test":
                     w, h = img.size
@@ -1023,13 +1103,17 @@ class Handler(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         if self.path == "/api/check": return self.send(run_checks())
         if self.path == "/api/notify":
-            send_note(dict(cfg), None, "Pessoa", (cfg["cameras"] or ["camera.teste"])[0], 90)
+            send_note(dict(cfg), None, kind("person"), (cfg["cameras"] or [tr("camera.teste")])[0], 90)
         if self.path == "/api/ack": ack.set()
         if self.path == "/api/runrule": run_actions(cfg["rules"][int(body["i"])], int(body["i"]))
         who = self.who()
         with lock:
             if self.path == "/api/config":
                 if "max_events" in body: body["max_events"] = max(10, body["max_events"])
+                if body.get("lang") not in STANDARD: body.pop("lang", None)
+                old = STANDARD[cfg["lang"]]
+                for k, v in STANDARD[body.get("lang", cfg["lang"])].items():  # textos que a pessoa não mudou acompanham o idioma
+                    if cfg[k] == old[k] and "lang" in body: body.setdefault(k, v)
                 new = {k: v for k, v in body.items() if k in cfg}
                 before = {k: cfg[k] for k in new}
                 cfg.update(new)
@@ -1079,7 +1163,9 @@ os.makedirs(SNAPS, exist_ok=True)
 daily.update(load("/data/daily.json", {}))
 hist.update(load("/data/health.json", {}))
 prune_daily()
-cfg.update(load("/data/config.json", {}))
+saved = load("/data/config.json", {})
+if saved and "lang" not in saved: saved["lang"] = "pt"  # veio da 1.0, que só tinha português: não muda nada para quem já usa
+cfg.update({**STANDARD.get(saved.get("lang"), {}), **saved})
 events.extend(load("/data/events.json", []))
 threading.Thread(target=actions, daemon=True).start()
 logs.extend(load("/data/logs.json", []))
@@ -1087,7 +1173,7 @@ changes.extend(load("/data/changes.json", []))
 try:
     os.makedirs("/homeassistant/www", exist_ok=True)
     with open("/app/card.js") as a, open("/homeassistant/www/assis-vigia-card.js", "w") as b: b.write(a.read())
-except OSError as e: log("erro", f"Card da galeria não instalado: {e}")
-log("info", "Assis Vigia iniciado")
+except OSError as e: log("erro", tr("Cartão não instalado: {0}", e))
+log("info", tr("Assis Vigia iniciado"))
 threading.Thread(target=watch, daemon=True).start()
 ThreadingHTTPServer(("0.0.0.0", 8099), Handler).serve_forever()

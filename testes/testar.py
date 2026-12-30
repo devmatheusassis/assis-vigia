@@ -22,6 +22,13 @@ ok("só atende o Home Assistant", not g["_allowed"](Fora()))
 c = s["config"]
 pede("/api/config", {"night": not c["night"]}, "joao"); ch = J("/api/changes"); ok("alteração registrada com o nome", ch[0]["who"] == "Joao")
 pede("/api/undo", {"id": ch[0]["id"]}); ok("desfazer", J("/api/state")["config"]["night"] == c["night"])
+# idioma
+E = lambda: J("/api/state")
+ok("começa em inglês", '"lang": "en", "enabled"' in open(f"{simular.VIGIA}/app.py", encoding="utf-8").read())
+tag = E()["config"]["tags"]; pede("/api/config", {"lang": "en"}); s = E()
+ok("troca para inglês", s["classes"]["person"] == "Person" and b'lang="en"' in pede("/")[1] and s["config"]["message"].startswith("{object}") and s["config"]["tags"][0] == "Delivery")
+pede("/api/config", {"message": "Oi {object}"}); pede("/api/config", {"lang": "xx"}); pede("/api/config", {"lang": "pt"}); s = E()
+ok("volta ao português sem mexer no texto da pessoa", s["classes"]["person"] == "Pessoa" and b'lang="pt-BR"' in pede("/")[1] and s["config"]["message"] == "Oi {object}" and s["config"]["tags"] == tag)
 # detecção completa: foto, aviso e galeria
 simular.enviados.clear(); im, obj = simular.cena("camera.entrada", 1, time.time())
 with g["lock"]: conf = dict(g["cfg"])

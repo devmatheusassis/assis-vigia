@@ -1,10 +1,10 @@
 <p align="center"><img src="assis_vigia/logo.png" alt="Assis Vigia" width="320"></p>
 
-<p align="center">Detecção leve de pessoas, animais e veículos nas câmeras do seu Home Assistant.<br>Em português, no seu servidor, sem nuvem e sem mensalidade.</p>
+<p align="center">Detecção leve de pessoas, animais e veículos nas câmeras do seu Home Assistant.<br>Em inglês e português, no seu servidor, sem nuvem e sem mensalidade.</p>
 
 <p align="center"><img src="docs/imagens/inicio.jpg" width="24%" alt="Tela inicial com as câmeras"> <img src="docs/imagens/eventos.jpg" width="24%" alt="Eventos do dia"> <img src="docs/imagens/analise.jpg" width="24%" alt="Análise do movimento"> <img src="docs/imagens/automacoes.jpg" width="24%" alt="Automações"></p>
 
-> *Assis Vigia is a lightweight, fully local object detection app for Home Assistant cameras. The interface and docs are in Brazilian Portuguese only.*
+> *Assis Vigia is a lightweight, fully local object detection app for Home Assistant cameras. The interface is available in English (default) and Portuguese; the docs are in Brazilian Portuguese only.*
 
 ## O que ele faz
 - **Detecta** pessoas, cachorros, gatos, carros, motos, bicicletas, caminhões e ônibus.
@@ -13,6 +13,7 @@
 - **Aciona a casa:** luzes, sirenes, cenas e scripts, com regras feitas na tela.
 - **Guarda o histórico** com filtros, etiquetas, gráficos e vídeo do dia.
 - **Protege contra enganos:** pede confirmação antes de parar o monitoramento, mostra quem mudou cada opção e permite desfazer.
+- **Fala inglês e português:** começa em inglês; troque em **Settings > Language · Idioma**.
 - **Acompanha o tema** do seu painel, claro ou escuro, no celular e no computador.
 
 ## Requisitos

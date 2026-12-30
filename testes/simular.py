@@ -67,7 +67,7 @@ def historico():
     grava = lambda n, v: json.dump(v, open(f"{PASTA}/data/{n}.json", "w"))
     grava("events", evs); grava("daily", dias)
     grava("changes", [])
-    grava("config", {"enabled": True, "cameras": list(CAMS), "targets": ["mobile_app_celular_ana"], "detect": ["person", "car", "dog"], "notify_on": ["person"], "alarmo_on": True, "names": CAMS,
+    grava("config", {"lang": os.environ.get("IDIOMA", "pt"), "enabled": True, "cameras": list(CAMS), "targets": ["mobile_app_celular_ana"], "detect": ["person", "car", "dog"], "notify_on": ["person"], "alarmo_on": True, "names": CAMS,
         "places": {"camera.entrada": [{"name": "Porta", "phrase": "na porta", "poly": [[50, 60], [70, 60], [74, 92], [44, 92]]}]},
         "rules": [{"name": "Luz da entrada à noite", "enabled": True, "objects": ["person"], "cameras": ["camera.entrada"], "place": "", "start": "18:00", "end": "06:00", "only_night": False, "alarm_states": [], "if_entity": "", "if_state": "", "cooldown": 60, "actions": [{"action": "on", "entity": "light.entrada", "seconds": 120}]}]})
 

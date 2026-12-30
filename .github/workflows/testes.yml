@@ -12,7 +12,8 @@ jobs:
         with: {python-version: "3.12"}
       - run: pip install numpy==2.6.0 pillow==13.0.0 websocket-client==1.9.2 pyflakes
       - run: python -m pyflakes assis_vigia/app.py testes/*.py
-      - run: for f in assis_vigia/web/app.js assis_vigia/web/icons.js assis_vigia/card.js; do node --check "$f"; done
+      - run: for f in assis_vigia/web/app.js assis_vigia/web/en.js assis_vigia/web/icons.js assis_vigia/card.js; do node --check "$f"; done
+      - run: node testes/idiomas.js
       - run: python testes/testar.py
       - name: Mesma versão em todos os arquivos
         run: |

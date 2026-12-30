@@ -8,7 +8,7 @@ body:
     attributes: {label: O que aconteceu, description: O que você fez e o que esperava ver}
     validations: {required: true}
   - type: input
-    attributes: {label: Versão do Assis Vigia, placeholder: 1.0.0}
+    attributes: {label: Versão do Assis Vigia, placeholder: 1.1.0}
     validations: {required: true}
   - type: input
     attributes: {label: Versão do Home Assistant e equipamento, placeholder: "2026.12, mini PC"}

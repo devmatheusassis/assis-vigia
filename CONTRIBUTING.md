@@ -5,7 +5,7 @@
 pip install numpy pillow websocket-client
 python testes/simular.py
 ```
-Abra `http://localhost:8099/painel?tema=escuro`. As câmeras, as pessoas e as detecções são inventadas.
+Abra `http://localhost:8099/painel?tema=escuro`. As câmeras, as pessoas e as detecções são inventadas. Para ver em inglês, use `IDIOMA=en`.
 
 ## Testar
 ```
@@ -21,11 +21,12 @@ Precisa de Node e Playwright. Com o simulador ligado, rode `node testes/prints.j
 |---|---|
 | `assis_vigia/app.py` | Servidor, câmeras, IA, avisos e automações |
 | `assis_vigia/web/` | Tela do Assis Vigia, sem bibliotecas |
+| `assis_vigia/web/en.js` | Textos da tela em inglês |
 | `assis_vigia/card.js` | Cartão do painel |
 | `testes/` | Simulador, testes e cenas |
 
 ## Antes de enviar
-- Textos da tela em português simples.
+- Textos da tela em português simples, marcados com tr`...` (em `app.py`, `tr("...")`), e a versão em inglês em `assis_vigia/web/en.js` (ou em `EN`, no `app.py`). Confira com `node testes/idiomas.js`.
 - Nada que aumente o uso de processador sem uma opção para desligar.
 - A cada versão, mude o número em `assis_vigia/config.yaml`, `assis_vigia/app.py`, `assis_vigia/CHANGELOG.md` e `assis_vigia/DOCS.md`.
 - Nunca envie fotos de câmeras reais, endereços ou senhas.

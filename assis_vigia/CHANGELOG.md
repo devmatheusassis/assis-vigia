@@ -1,5 +1,9 @@
 # Alterações
 
+## 1.1.0
+- Idioma em **Ajustes > Language · Idioma**: inglês ou português. Vale para a tela, os avisos, o registro e o cartão.
+- Instalações novas começam em inglês. Quem já usava a 1.0.0 continua em português.
+
 ## 1.0.0
 Primeira versão pública.
 - Detecção local de pessoas, cachorros, gatos, carros, motos, bicicletas, caminhões e ônibus.
