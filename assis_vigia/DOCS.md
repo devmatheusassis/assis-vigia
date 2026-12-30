@@ -1,67 +1,67 @@
 # Assis Vigia
 
-Detecta pessoas, animais e veículos nas câmeras que já estão no seu Home Assistant. Tudo é processado na sua casa.
+**English** · [Português](https://github.com/devmatheusassis/assis-vigia/blob/main/assis_vigia/DOCS.pt-BR.md)
 
-> **Language:** the app starts in English. Switch to Portuguese in **Settings > Language · Idioma**.
+Detects people, animals and vehicles on the cameras you already have in Home Assistant. Everything is processed in your home.
 
-## Idioma
-O Assis Vigia começa em inglês. Para usar em português, abra **Settings** (última aba) e, em **Language · Idioma**, toque em **Português**. A escolha vale para todos os aparelhos e muda também os avisos, o registro e o cartão. Os nomes dos sensores não mudam.
+## First steps
+1. Start the app and turn on **Show in sidebar**.
+2. In **Settings > Cameras**, choose your cameras.
+3. In **Settings > Notifications**, select the phones and tap **Send a test notification**.
+4. On **Home**, turn monitoring on.
 
-A mensagem do aviso acompanha o idioma se você não a tiver alterado. Os nomes que você criou, como locais, etiquetas e automações, ficam como estão.
+Your phone needs the official Home Assistant app with notifications allowed.
 
-## Primeiros passos
-1. Inicie o app e ligue **Mostrar na barra lateral**.
-2. Em **Ajustes > Câmeras**, escolha as câmeras.
-3. Em **Ajustes > Avisos**, marque os celulares e toque em **Enviar aviso de teste**.
-4. No **Início**, ligue o monitoramento.
+## Language
+Assis Vigia starts in English. To change it, open **Settings** (the last tab) and choose under **Language · Idioma**. The choice applies to every device and also changes the notifications, the log and the card. Sensor names stay the same.
 
-O celular precisa ter o aplicativo oficial do Home Assistant com as notificações permitidas.
+The notification message follows the language unless you have edited it. Names you created, such as places, tags and automations, stay as they are.
 
-## Detecção
-Em **Ajustes > Detecção**, comece pelo perfil **Equilibrado**. Se o processador ficar muito ocupado, use **Econômico** ou aumente o tempo em **Analisar a cada**.
-Em cada câmera dá para escolher a área monitorada, o que detectar, a sensibilidade, o horário e as regras de aviso.
-**Locais marcados** (porta, portão, calçada) deixam o aviso mais claro: "Pessoa na porta".
+## Detection
+In **Settings > Detection**, start with the **Balanced** profile. If the processor gets too busy, use **Economy** or increase **Analyze every**.
+For each camera you can choose the monitored area, what to detect, the sensitivity, the hours and the notification rules.
+**Marked places** (door, gate, sidewalk) make notifications clearer: "Person at the door".
 
-## Movimento suspeito e modo alarme
-- **Suspeito:** quem aparece de madrugada ou com o alarme da casa armado gera um aviso prioritário.
-- **Modo alarme:** liga sirene e luzes e repete o aviso até alguém confirmar. Vem desligado.
-- Para seguir um painel de alarme, como o Alarmo, ligue **Seguir o painel de alarme** em **Ajustes > Movimento suspeito**.
+## Suspicious activity and alarm mode
+- **Suspicious:** anyone who appears at night or while the home alarm is armed triggers a priority notification.
+- **Alarm mode:** turns on the siren and lights and repeats the notification until someone confirms. It is off by default.
+- To follow an alarm panel, such as Alarmo, turn on **Follow the alarm panel** in **Settings > Suspicious activity**.
 
-## Cartão no painel
-1. Em **Configurações > Painéis > ⋮ > Recursos**, adicione `/local/assis-vigia-card.js?v=1.1.0` como **Módulo JavaScript**.
-2. No painel, adicione o cartão **Assis Vigia: detecções**, ou use:
+## Dashboard card
+1. In **Settings > Dashboards > ⋮ > Resources**, add `/local/assis-vigia-card.js?v=1.1.0` as a **JavaScript module**.
+2. On your dashboard, add the **Assis Vigia: detections** card, or use:
 
 ```yaml
 type: custom:assis-vigia-card
-title: Últimas detecções
-layout: grid      # grid (grade) ou strip (faixa)
+title: Latest detections
+layout: grid        # grid or strip
 columns: 3
 count: 9
-camera: Entrada   # opcional: só uma câmera, pelo nome no Assis Vigia
+camera: Front door  # optional: a single camera, by its name in Assis Vigia
 filter: true
 suspicious: false
 ```
 
-Depois de atualizar o Assis Vigia, mude o número no fim do endereço para o navegador buscar a versão nova.
+After updating Assis Vigia, change the number at the end of the address so your browser gets the new version.
 
-## Sensores e eventos
+## Sensors and events
 
-| Nome | O que é |
+| Name | What it is |
 |---|---|
-| `binary_sensor.assis_vigia_person`, `_car`, `_dog`, `_cat`, `_motorcycle`, `_bicycle`, `_truck`, `_bus` | Ligado por 15 s depois de cada detecção |
-| `binary_sensor.assis_vigia_status` | Monitoramento funcionando em todas as câmeras |
-| `binary_sensor.assis_vigia_alarme` | Modo alarme disparado |
-| `sensor.assis_vigia_galeria` | Lista das fotos usadas pelo cartão |
-| evento `assis_vigia_detection` | `type`, `score` e `camera` de cada detecção |
+| `binary_sensor.assis_vigia_person`, `_car`, `_dog`, `_cat`, `_motorcycle`, `_bicycle`, `_truck`, `_bus` | On for 15 s after each detection |
+| `binary_sensor.assis_vigia_status` | Monitoring is working on all cameras |
+| `binary_sensor.assis_vigia_alarme` | Alarm mode triggered |
+| `sensor.assis_vigia_galeria` | List of photos used by the card |
+| `assis_vigia_detection` event | `type`, `score` and `camera` of each detection |
 
-## Onde ficam as fotos
-- **Histórico:** dentro do app, visível só na tela do Assis Vigia. Entra no backup do app.
-- **Avisos e cartão:** cópias em `media/assis_vigia`. O Home Assistant só entrega a quem fez login, e elas também aparecem em **Mídia** para os usuários da casa.
-- **Toque no aviso:** abre um link que vale 24 horas, só para aquela foto. Depois disso, ou se o Home Assistant reiniciar, veja a foto na tela do Assis Vigia.
-- Para não publicar fotos no cartão, desligue **Ajustes > Sistema > Galeria no painel**.
+## Where photos are stored
+- **History:** inside the app, visible only on the Assis Vigia screen. It is included in the app's backup.
+- **Notifications and card:** copies in `media/assis_vigia`. Home Assistant only serves them to logged-in users, and they also appear in **Media** for the users of your home.
+- **Tapping a notification:** opens a link that is valid for 24 hours, for that photo only. After that, or if Home Assistant restarts, see the photo on the Assis Vigia screen.
+- To keep photos off the card, turn off **Settings > System > Dashboard gallery**.
 
-## Problemas comuns
-- **Algo não funciona:** use **Ajustes > Sistema > Verificar agora**. Ele testa conexão, IA, câmeras, espaço e avisos.
-- **Avisos não chegam:** confira os aparelhos marcados, se os avisos estão silenciados e a permissão no celular.
-- **Alarmes falsos:** aumente a **Confiança mínima** ou as **Confirmações** e reduza a área monitorada.
-- **Fotos do cartão não aparecem:** a pasta de mídia padrão do Home Assistant precisa estar ativa. Se você definiu `media_dirs`, inclua `local: /media`.
+## Troubleshooting
+- **Something is not working:** use **Settings > System > Check now**. It tests the connection, AI, cameras, storage and notifications.
+- **Notifications do not arrive:** check the selected devices, whether notifications are muted, and the permission on your phone.
+- **False alarms:** increase **Minimum confidence** or **Confirmations** and reduce the monitored area.
+- **Card photos do not show up:** Home Assistant's default media folder must be active. If you set `media_dirs`, include `local: /media`.

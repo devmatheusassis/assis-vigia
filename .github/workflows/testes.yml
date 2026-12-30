@@ -18,7 +18,7 @@ jobs:
       - name: Mesma versão em todos os arquivos
         run: |
           v=$(sed -n 's/^version: "\(.*\)"/\1/p' assis_vigia/config.yaml)
-          grep -q "^VERSION = \"$v\"" assis_vigia/app.py && grep -q "^## $v" assis_vigia/CHANGELOG.md && grep -q "?v=$v" assis_vigia/DOCS.md
+          grep -q "^VERSION = \"$v\"" assis_vigia/app.py && grep -q "^## $v" assis_vigia/CHANGELOG.md && grep -q "?v=$v" assis_vigia/DOCS.md && grep -q "?v=$v" assis_vigia/DOCS.pt-BR.md
   imagem:
     runs-on: ubuntu-latest
     steps:

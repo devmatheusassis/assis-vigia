@@ -11,7 +11,10 @@ VIGIA = os.path.join(AQUI, "..", "assis_vigia")
 PORTA, PORTA_HA = int(os.environ.get("PORTA", 8099)), int(os.environ.get("PORTA_HA", 8123))
 PASTA = tempfile.mkdtemp(prefix="assis-vigia-")
 for d in ("data/snaps", "ha/www", "media/assis_vigia"): os.makedirs(f"{PASTA}/{d}")
-CAMS = {"camera.entrada": "Entrada", "camera.rua": "Rua", "camera.quintal": "Quintal", "camera.garagem": "Garagem"}
+INGLES = os.environ.get("IDIOMA") == "en"
+def n(pt, en): return en if INGLES else pt  # nomes da casa fictícia
+CAMS = {"camera.entrada": n("Entrada", "Front door"), "camera.rua": n("Rua", "Street"), "camera.quintal": n("Quintal", "Backyard"), "camera.garagem": n("Garagem", "Garage")}
+CELULAR = n("mobile_app_celular_ana", "mobile_app_ana_phone")
 CENAS = json.load(open(f"{AQUI}/cenas/cenas.json"))
 enviados, sorteio = [], random.Random(7)
 
@@ -19,13 +22,13 @@ def cena(cam, i, t):
     noite = not 6 <= time.localtime(t).tm_hour < 18
     nome = f"{cam.split('.')[1]}-{'noite' if noite else 'dia'}-{i}"
     im = Image.open(f"{AQUI}/cenas/{nome}.jpg").convert("RGB")
-    ImageDraw.Draw(im).text((22, 16), time.strftime("%d/%m/%Y %H:%M:%S", time.localtime(t)), fill="white", font=ImageFont.load_default(24), stroke_width=2, stroke_fill="black")
+    ImageDraw.Draw(im).text((22, 16), time.strftime(n("%d/%m/%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S"), time.localtime(t)), fill="white", font=ImageFont.load_default(24), stroke_width=2, stroke_fill="black")
     return im, CENAS[nome]
 
 class HA(BaseHTTPRequestHandler):
     """O mínimo do Home Assistant que o Assis Vigia usa."""
-    E = {**{c: ("idle", n) for c, n in CAMS.items()}, "light.entrada": ("off", "Luz da entrada"), "switch.sirene": ("off", "Sirene"), "scene.chegada": ("unknown", "Chegada"),
-         "alarm_control_panel.alarmo": ("disarmed", "Alarme"), "person.ana": ("home", "Ana"), "binary_sensor.porta": ("off", "Porta da sala"), "sun.sun": ("above_horizon", "Sol")}
+    E = {**{c: ("idle", v) for c, v in CAMS.items()}, "light.entrada": ("off", n("Luz da entrada", "Porch light")), "switch.sirene": ("off", n("Sirene", "Siren")), "scene.chegada": ("unknown", n("Chegada", "Arrival")),
+         "alarm_control_panel.alarmo": ("disarmed", n("Alarme", "Alarm")), "person.ana": ("home", "Ana"), "binary_sensor.porta": ("off", n("Porta da sala", "Living room door")), "sun.sun": ("above_horizon", n("Sol", "Sun"))}
     def log_message(self, *a): pass
     def out(self, b, k="application/json", c=200):
         self.send_response(c); self.send_header("Content-Type", k); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
@@ -33,7 +36,7 @@ class HA(BaseHTTPRequestHandler):
         p = self.path[5:]
         if p == "config": return self.out(json.dumps({"time_zone": os.environ.get("FUSO", "America/Sao_Paulo")}).encode())
         if p == "states": return self.out(json.dumps([{"entity_id": k, "state": v[0], "attributes": {"friendly_name": v[1]}} for k, v in self.E.items()]).encode())
-        if p == "services": return self.out(json.dumps([{"domain": "notify", "services": {"mobile_app_celular_ana": {}, "mobile_app_celular_joao": {}}}]).encode())
+        if p == "services": return self.out(json.dumps([{"domain": "notify", "services": {CELULAR: {}, "mobile_app_celular_joao": {}}}]).encode())
         if p.startswith("states/") and p[7:] in self.E: return self.out(json.dumps({"state": self.E[p[7:]][0], "attributes": {}}).encode())
         if p.startswith("camera_proxy/") and p[13:] in CAMS:
             b = io.BytesIO(); cena(p[13:], 0 if p[13:] != "camera.garagem" else 1, time.time())[0].save(b, "JPEG"); return self.out(b.getvalue(), "image/jpeg")
@@ -46,14 +49,14 @@ def historico():
     """Sete dias de detecções inventadas."""
     os.environ["TZ"] = os.environ.get("FUSO", "America/Sao_Paulo"); time.tzset()
     agora, evs, dias = time.time(), [], {}
-    roteiro = [("camera.entrada", 1, "na porta", "Entregador"), ("camera.rua", 1, "", ""), ("camera.quintal", 1, "", ""), ("camera.garagem", 2, "", "Morador"), ("camera.rua", 2, "", ""), ("camera.entrada", 2, "na porta", ""), ("camera.entrada", 3, "", ""), ("camera.rua", 3, "", ""), ("camera.quintal", 2, "", "")]
+    roteiro = [("camera.entrada", 1, n("na porta", "at the door"), n("Entregador", "Delivery")), ("camera.rua", 1, "", ""), ("camera.quintal", 1, "", ""), ("camera.garagem", 2, "", n("Morador", "Resident")), ("camera.rua", 2, "", ""), ("camera.entrada", 2, n("na porta", "at the door"), ""), ("camera.entrada", 3, "", ""), ("camera.rua", 3, "", ""), ("camera.quintal", 2, "", "")]
     for i in range(90):
         t = agora - 240 - i * 5400 - sorteio.random() * 3000
-        cam, n, lugar, etiqueta = roteiro[i % len(roteiro)]
-        im, obj = cena(cam, n, t); k, b = obj[0]["t"], obj[0]["b"]; pt = Image.Image.copy(im); d = ImageDraw.Draw(pt)
+        cam, cenario, lugar, etiqueta = roteiro[i % len(roteiro)]
+        im, obj = cena(cam, cenario, t); k, b = obj[0]["t"], obj[0]["b"]; pt = Image.Image.copy(im); d = ImageDraw.Draw(pt)
         nota, ident = sorteio.randint(68, 94), uuid.uuid4().hex
         d.rectangle(b, outline="#ffbe00", width=4)
-        nome = {"person": "Pessoa", "car": "Carro", "dog": "Cachorro"}[k] + (" " + lugar if lugar else "")
+        nome = {"person": n("Pessoa", "Person"), "car": n("Carro", "Car"), "dog": n("Cachorro", "Dog")}[k] + (" " + lugar if lugar else "")
         f = ImageFont.load_default(24); d.rectangle(d.textbbox((b[0], b[1] - 32), f"{nome} {nota}%", font=f), fill="#ffbe00"); d.text((b[0], b[1] - 32), f"{nome} {nota}%", fill="black", font=f)
         pt.save(f"{PASTA}/data/snaps/{ident}.jpg", quality=88)
         im.crop((max(0, b[0] - 40), max(0, b[1] - 40), b[2] + 40, min(720, b[3] + 40))).save(f"{PASTA}/data/snaps/{ident}_z.jpg", quality=88)
@@ -64,12 +67,12 @@ def historico():
         D = dias.setdefault(time.strftime("%Y-%m-%d", h), {"total": 0, "class": {}, "c": {}, "h": {}})
         D["total"] += 1; D["class"][k] = D["class"].get(k, 0) + 1
         for campo, chave in (("c", f"{cam}|{k}|{h.tm_hour}"), ("h", f"{cam}|{k}|{int((b[0] + b[2]) / 2560 * 16)},{min(8, int(b[3] / 720 * 9))}")): D[campo][chave] = D[campo].get(chave, 0) + 1
-    grava = lambda n, v: json.dump(v, open(f"{PASTA}/data/{n}.json", "w"))
+    grava = lambda nome, v: json.dump(v, open(f"{PASTA}/data/{nome}.json", "w"))
     grava("events", evs); grava("daily", dias)
     grava("changes", [])
-    grava("config", {"lang": os.environ.get("IDIOMA", "pt"), "enabled": True, "cameras": list(CAMS), "targets": ["mobile_app_celular_ana"], "detect": ["person", "car", "dog"], "notify_on": ["person"], "alarmo_on": True, "names": CAMS,
-        "places": {"camera.entrada": [{"name": "Porta", "phrase": "na porta", "poly": [[50, 60], [70, 60], [74, 92], [44, 92]]}]},
-        "rules": [{"name": "Luz da entrada à noite", "enabled": True, "objects": ["person"], "cameras": ["camera.entrada"], "place": "", "start": "18:00", "end": "06:00", "only_night": False, "alarm_states": [], "if_entity": "", "if_state": "", "cooldown": 60, "actions": [{"action": "on", "entity": "light.entrada", "seconds": 120}]}]})
+    grava("config", {"lang": os.environ.get("IDIOMA", "pt"), "enabled": True, "cameras": list(CAMS), "targets": [CELULAR], "detect": ["person", "car", "dog"], "notify_on": ["person"], "alarmo_on": True, "names": CAMS,
+        "places": {"camera.entrada": [{"name": n("Porta", "Door"), "phrase": n("na porta", "at the door"), "poly": [[50, 60], [70, 60], [74, 92], [44, 92]]}]},
+        "rules": [{"name": n("Luz da entrada à noite", "Porch light at night"), "enabled": True, "objects": ["person"], "cameras": ["camera.entrada"], "place": "", "start": "18:00", "end": "06:00", "only_night": False, "alarm_states": [], "if_entity": "", "if_state": "", "cooldown": 60, "actions": [{"action": "on", "entity": "light.entrada", "seconds": 120}]}]})
 
 TEMAS = {"claro": "--primary-background-color:#fafafa;--card-background-color:#fff;--primary-text-color:#212121;--secondary-text-color:#727272;--divider-color:rgba(0,0,0,.12);--primary-color:#009ac7;--ha-card-border-radius:16px;--error-color:#db4437;--success-color:#43a047;--warning-color:#ffa600",
          "escuro": "--primary-background-color:#111;--card-background-color:#1c1c1c;--primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--divider-color:rgba(225,225,225,.12);--primary-color:#e0a44a;--ha-card-border-radius:24px;--error-color:#ff6b5e;--success-color:#4cc36a;--warning-color:#ffb74d"}

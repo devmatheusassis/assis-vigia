@@ -1,8 +1,8 @@
-// Refaz os prints da documentação com a casa fictícia. Antes: FUSO=Asia/Tokyo python testes/simular.py (escolha um fuso em que seja dia)
-const {chromium} = require('playwright'), D = __dirname + '/../docs/imagens/', U = 'http://localhost:' + (process.env.PORTA || 8099), Z = process.env.FUSO || 'America/Sao_Paulo';
+// Refaz os prints da documentação com a casa fictícia. Antes: FUSO=Asia/Tokyo python testes/simular.py (escolha um fuso em que seja dia). Com IDIOMA=en nos dois, saem os prints em inglês.
+const {chromium} = require('playwright'), EN = process.env.IDIOMA == 'en', D = __dirname + '/../docs/imagens/' + (EN ? 'en/' : ''), U = 'http://localhost:' + (process.env.PORTA || 8099), Z = process.env.FUSO || 'America/Sao_Paulo';
 (async () => {
   const b = await chromium.launch(), erros = [];
-  const abre = async (w, h, tema) => { const p = await (await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 2, locale: 'pt-BR', timezoneId: Z, extraHTTPHeaders: {'X-Remote-User-Id': 'ana', 'X-Remote-User-Display-Name': 'Ana'}})).newPage(); p.on('pageerror', e => erros.push(e.message)); await p.goto(U + '/painel?tema=' + tema); await p.waitForTimeout(2500); return [p, p.frames()[1]] };
+  const abre = async (w, h, tema) => { const p = await (await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 2, locale: EN ? 'en-US' : 'pt-BR', timezoneId: Z, extraHTTPHeaders: {'X-Remote-User-Id': 'ana', 'X-Remote-User-Display-Name': 'Ana'}})).newPage(); p.on('pageerror', e => erros.push(e.message)); await p.goto(U + '/painel?tema=' + tema); await p.waitForTimeout(2500); return [p, p.frames()[1]] };
   const foto = async (p, n) => { await p.waitForTimeout(900); await p.screenshot({path: D + n + '.jpg', type: 'jpeg', quality: 86}) };
   await Promise.all([
     (async () => { const [p, f] = await abre(412, 880, 'escuro'), vai = (v, n) => f.evaluate(v => { A.go(v) }, v).then(() => foto(p, n));
