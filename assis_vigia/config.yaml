@@ -1,0 +1,22 @@
+name: Assis Vigia
+version: "1.0.0"
+slug: assis_vigia
+description: Detecção leve de pessoas, animais e veículos nas suas câmeras
+url: https://github.com/devmatheusassis/assis-vigia
+arch: [amd64, aarch64]
+startup: application
+boot: auto
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:cctv
+panel_title: Assis Vigia
+homeassistant_api: true
+map:
+  - type: homeassistant_config  # só para instalar o cartão em www/assis-vigia-card.js
+    read_only: false
+    path: /homeassistant
+  - type: media                 # fotos dos avisos e do cartão, em media/assis_vigia
+    read_only: false
+    path: /media
+options: {}
+schema: {}

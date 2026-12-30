@@ -1,0 +1,31 @@
+# Como contribuir
+
+## Rodar sem Home Assistant
+```
+pip install numpy pillow websocket-client
+python testes/simular.py
+```
+Abra `http://localhost:8099/painel?tema=escuro`. As câmeras, as pessoas e as detecções são inventadas.
+
+## Testar
+```
+python testes/testar.py
+```
+O simulador troca a IA por respostas prontas. Mudanças na detecção precisam ser testadas com câmeras de verdade.
+
+## Refazer os prints
+Precisa de Node e Playwright. Com o simulador ligado, rode `node testes/prints.js`. As cenas são desenhadas por `node testes/cenas.js`. Os prints do cartão (`cartao*.jpg`) são feitos à parte, em um Home Assistant de teste.
+
+## Onde está cada coisa
+| Arquivo | Função |
+|---|---|
+| `assis_vigia/app.py` | Servidor, câmeras, IA, avisos e automações |
+| `assis_vigia/web/` | Tela do Assis Vigia, sem bibliotecas |
+| `assis_vigia/card.js` | Cartão do painel |
+| `testes/` | Simulador, testes e cenas |
+
+## Antes de enviar
+- Textos da tela em português simples.
+- Nada que aumente o uso de processador sem uma opção para desligar.
+- A cada versão, mude o número em `assis_vigia/config.yaml`, `assis_vigia/app.py`, `assis_vigia/CHANGELOG.md` e `assis_vigia/DOCS.md`.
+- Nunca envie fotos de câmeras reais, endereços ou senhas.

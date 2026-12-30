@@ -1,0 +1,26 @@
+name: Testes
+on:
+  push: {branches: [main]}
+  pull_request:
+permissions: {contents: read}
+jobs:
+  simulador:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install numpy==2.6.0 pillow==13.0.0 websocket-client==1.9.2 pyflakes
+      - run: python -m pyflakes assis_vigia/app.py testes/*.py
+      - run: for f in assis_vigia/web/app.js assis_vigia/web/icons.js assis_vigia/card.js; do node --check "$f"; done
+      - run: python testes/testar.py
+      - name: Mesma versão em todos os arquivos
+        run: |
+          v=$(sed -n 's/^version: "\(.*\)"/\1/p' assis_vigia/config.yaml)
+          grep -q "^VERSION = \"$v\"" assis_vigia/app.py && grep -q "^## $v" assis_vigia/CHANGELOG.md && grep -q "?v=$v" assis_vigia/DOCS.md
+  imagem:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t assis-vigia assis_vigia
+      - run: docker run --rm assis-vigia python -c "import onnxruntime as o; [o.InferenceSession(f'/models/{m}.onnx') for m in ('nano','tiny')]"
